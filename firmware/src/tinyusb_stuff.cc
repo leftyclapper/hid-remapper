@@ -1,6 +1,4 @@
-Here's the modified code with the device VID/PID locked to a Logitech keyboard (`0x046D` / `0xC31C`) and the dynamic override removed.
 
-```c
 #include <stdio.h>
 
 #include <tusb.h>
