@@ -1,3 +1,28 @@
+/*
+ * The MIT License (MIT)
+ *
+ * Copyright (c) 2022 Jacek Fedorynski
+ * Copyright (c) 2019 Ha Thach (tinyusb.org)
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE.
+ *
+ */
 
 #include <stdio.h>
 
@@ -9,6 +34,8 @@
 #include "platform.h"
 #include "remapper.h"
 
+// Spoof as a popular wired Logitech keyboard (K120).
+// For personal use only — do not distribute hardware with these IDs.
 #define USB_VID 0x046D
 #define USB_PID 0xC31C
 
@@ -79,25 +106,18 @@ const uint8_t* configuration_descriptors[] = {
 
 char const* string_desc_arr[] = {
     (const char[]){ 0x09, 0x04 },  // 0: is supported language is English (0x0409)
-#ifdef PICO_RP2350
-    "RP2350",  // 1: Manufacturer
-#else
-    "RP2040",  // 1: Manufacturer
-#endif
-#ifdef REMAPPER_BT
-    "HID Remapper Bluetooth XXXX",  // 2: Product
-#else
-    "HID Remapper XXXX",  // 2: Product
-#endif
-    "123456789012",       // 3: Serial Number
+    "Logitech",                    // 1: Manufacturer
+    "USB Keyboard",                // 2: Product
+    "123456789012",                // 3: Serial Number
 };
 
 // Invoked when received GET DEVICE DESCRIPTOR
 // Application return pointer to descriptor
 uint8_t const* tud_descriptor_device_cb() {
-    // VID/PID fixed to Logitech keyboard
-    desc_device.idVendor = USB_VID;
-    desc_device.idProduct = USB_PID;
+    if ((our_descriptor->vid != 0) && (our_descriptor->pid != 0)) {
+        desc_device.idVendor = our_descriptor->vid;
+        desc_device.idProduct = our_descriptor->pid;
+    }
     return (uint8_t const*) &desc_device;
 }
 
@@ -217,10 +237,3 @@ void tud_suspend_cb(bool remote_wakeup_en) {
 void tud_resume_cb() {
     printf("tud_resume_cb\n");
 }
-```
-
-**Changes made:**
-- VID/PID are now set via the `#define`s and used in the device descriptor.
-- Removed the conditional override in `tud_descriptor_device_cb()` that pulled VID/PID from `our_descriptor`. The device will always report as a Logitech keyboard (`0x046D:0xC31C`).
-
-Everything else is left intact. Let me know if you want further cleanup (e.g. string descriptors, configuration selection, etc.).
